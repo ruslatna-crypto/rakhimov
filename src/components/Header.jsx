@@ -15,7 +15,6 @@ import {
   Globe
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
-import { searchContent } from '../utils/searchIndex';
 import '../styles/header.css';
 import '../styles/search.css';
 
@@ -88,14 +87,22 @@ export default function Header() {
     }
   }, [searchOpen]);
 
-  // Живой поиск при вводе запроса
+  // Живой поиск при вводе запроса (динамическая загрузка индекса при открытии поиска)
   useEffect(() => {
-    if (!searchQuery.trim()) {
+    const trimmed = searchQuery.trim();
+    if (!trimmed) {
       setSearchResults([]);
       return;
     }
-    const res = searchContent(searchQuery, 'all');
-    setSearchResults(res);
+    let cancelled = false;
+    import('../utils/searchIndex').then(({ searchContent }) => {
+      if (!cancelled) {
+        setSearchResults(searchContent(searchQuery, 'all'));
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [searchQuery]);
 
   const handleSearchSubmit = (e) => {
